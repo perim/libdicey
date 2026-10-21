@@ -8,10 +8,12 @@
 // of values. It is designed to easily and safely implement a multiplicative stats system.
 
 // An "increase" approaches the type maximum, while a "reduce" approaches the base value ceiling. These can both be used on the same
-// value if they are meant to be counteracting each other. Be careful about conversions back and forth between perten and percent, especially if you use
-// percent as a intermediary value, as this conversion can be lossy and lead to cascading errors. For example percent -> perten -> percent is stable,
-// while perten -> percent -> perten is not. For example adding a 10% value in perten and multiplying it by 10 will not yield you exactly 100%. We can
-// safely operate on 0.1% precision and up to 4 million in total value, any precision beyond this point will be lost.
+// value if they are meant to be counteracting each other. Conversions between perten and percent are lossy: a percentage is quantized to the nearest
+// 1/1024, so the error is at most half a LSB (~0.05%). Percent -> perten -> percent is stable for integers, while perten -> percent -> perten is not,
+// as two nearby values may round to the same percent. Because the conversion rounds to nearest, complements are exact: full - p(x) == p(100 - x) for
+// any integer percentage x. Be careful using percent as an intermediary for other math, as the error can cascade. For example adding a 10% value in
+// perten and multiplying it by 10 will not yield you exactly 100%. We can safely operate on 0.1% precision and up to 4 million in total value, any
+// precision beyond this point will be lost.
 
 #include "dmath.h"
 #include <assert.h>
@@ -61,11 +63,11 @@ static inline __attribute__((const)) perten perten_multiply(perten a, perten b) 
 static inline __attribute__((const)) int perten_to_int(perten v) { return (int)(v.value >> perten_bits); }
 static inline __attribute__((const)) unsigned perten_to_uint(perten v) { return (v.value >> perten_bits); }
 static inline __attribute__((const)) double perten_to_float(perten v) { return ((double)v.value / (double)perten_base); }
-static inline __attribute__((const)) int perten_to_percent(perten v) { return (((uint64_t)v.value + 1) * 100u) >> perten_bits; }
+static inline __attribute__((const)) int perten_to_percent(perten v) { return ((uint64_t)v.value * 100u + perten_base / 2) / perten_base; }
 static inline __attribute__((const)) double perten_to_percentf(perten v) { return ceil((double)v.value * 1000.0f / (double)perten_base) / 10.0f; }
-static inline __attribute__((const)) perten perten_from_percent(int v) { assert(v >= 0); if (v < 0) return perten_empty; return perten{(uint32_t)std::min<uint64_t>(((uint32_t)v << perten_bits) / 100u, UINT32_MAX)}; }
-static inline __attribute__((const)) perten perten_from_percent(uint32_t v) { return perten{(uint32_t)std::min<uint64_t>((v << perten_bits) / 100u, UINT32_MAX)}; }
-static inline __attribute__((const)) perten perten_from_percent(double v) { assert(v >= 0.0); if (v < 0.0) return perten_empty; return perten{(uint32_t)std::min<double>((v * (double)perten_base) / 100.0, (double)UINT32_MAX)}; }
+static inline __attribute__((const)) perten perten_from_percent(int v) { assert(v >= 0); if (v < 0) return perten_empty; return perten{(uint32_t)std::min<uint64_t>(((uint64_t)v * perten_base + 50u) / 100u, UINT32_MAX)}; }
+static inline __attribute__((const)) perten perten_from_percent(uint32_t v) { return perten{(uint32_t)std::min<uint64_t>(((uint64_t)v * perten_base + 50u) / 100u, UINT32_MAX)}; }
+static inline __attribute__((const)) perten perten_from_percent(double v) { assert(v >= 0.0); if (v < 0.0) return perten_empty; return perten{(uint32_t)std::min<double>(floor(v * (double)perten_base / 100.0 + 0.5), (double)UINT32_MAX)}; }
 static inline __attribute__((const)) perten perten_from_uint(uint32_t v) { return perten{(uint32_t)std::min<uint64_t>((uint64_t)v << perten_bits, UINT32_MAX)}; }
 static inline __attribute__((const)) perten perten_from_int(int v) { assert(v >= 0); return perten{(uint32_t)std::min<uint64_t>((uint64_t)v << perten_bits, UINT32_MAX)}; }
 /// Multiplicatively increase a perten value by another perten value. It will not overflow.

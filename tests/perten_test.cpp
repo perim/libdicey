@@ -77,6 +77,11 @@ static void perten_test()
 
 	for (int i = 0; i < 2000; i++) { float f = i * 0.1f; assert(nearly_equalf(f, perten_to_percentf(perten_from_percent(f)))); }
 	for (int i = 0; i < 16400; i++) { assert(i == perten_to_percent(perten_from_percent(i))); }
+	assert(perten_from_percent(0) == perten_empty);
+	assert(perten_from_percent(100) == perten_full);
+	assert(perten_from_percent(10) == perten_tenth);
+	assert(perten_from_percent(90) == perten_full - perten_from_percent(10)); // "not 10%" is exactly "90%"
+	for (int x = 0; x <= 100; x++) { assert(perten_full - perten_from_percent(x) == perten_from_percent(100 - x)); } // complements are exact
 	for (perten i{0}; i.value < UINT16_MAX; i.value++) { perten v = perten_from_percent(perten_to_percentf(i)); assert(nearly_equali(i.value, v.value)); }
 	apply(perten_full, perten_empty, perten_empty);
 	apply(perten_full, perten_full, perten_full);
