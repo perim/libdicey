@@ -38,7 +38,80 @@ int main(int argc, char **argv)
 			}
 		}
 	});
+
+	constexpr uint64_t toggle_repeats = 64;
+	run_perf_median("perten matrix toggle", toggle_repeats * 128, [&]()
+	{
+		for (uint64_t r = 0; r < toggle_repeats; r++)
+		{
+			for (int c = 0; c < 128; c++)
+			{
+				m.toggle(c, (r + c) & 1);
+			}
+		}
+	});
+
+	perten ps[64];
+	perten mods[64];
+	for (int i = 0; i < 64; i++)
+	{
+		ps[i] = perten_from_percent(10 + i * 3);
+		mods[i] = perten_from_percent(5 + ((i * 11) % 90));
+	}
+
+	uint64_t sum = 0;
+	constexpr uint64_t scalar_ops = 1000000;
+	run_perf_median("perten_multiply", scalar_ops, [&]()
+	{
+		for (uint64_t i = 0; i < scalar_ops; i++)
+		{
+			sum += perten_multiply(ps[i & 63], mods[(i * 7) & 63]).value;
+		}
+	});
+
+	run_perf_median("perten_increase", scalar_ops, [&]()
+	{
+		for (uint64_t i = 0; i < scalar_ops; i++)
+		{
+			sum += perten_increase(ps[i & 63], mods[(i * 7) & 63]).value;
+		}
+	});
+
+	run_perf_median("perten_reduce", scalar_ops, [&]()
+	{
+		for (uint64_t i = 0; i < scalar_ops; i++)
+		{
+			sum += perten_reduce(ps[i & 63], mods[(i * 7) & 63]).value;
+		}
+	});
+
+	constexpr uint64_t div_ops = 500000;
+	run_perf_median("perten_apply_reverse", div_ops, [&]()
+	{
+		for (uint64_t i = 0; i < div_ops; i++)
+		{
+			sum += perten_apply_reverse(ps[i & 63], mods[(i * 7) & 63]).value;
+		}
+	});
+
+	run_perf_median("perten_from_percent", scalar_ops, [&]()
+	{
+		for (uint64_t i = 0; i < scalar_ops; i++)
+		{
+			sum += perten_from_percent((int)(i & 127)).value;
+		}
+	});
+
+	run_perf_median("perten_to_percent", scalar_ops, [&]()
+	{
+		for (uint64_t i = 0; i < scalar_ops; i++)
+		{
+			sum += (uint64_t)perten_to_percent(ps[i & 63]);
+		}
+	});
+
 	do_not_optimize(acc);
+	do_not_optimize(sum);
 
 	return 0;
 }
