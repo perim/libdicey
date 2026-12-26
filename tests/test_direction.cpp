@@ -10,25 +10,26 @@ int main()
 	int32_t max = 0, min = 0;
 	for (int i = 0; i <= UINT16_MAX; i++)
 	{
-		int s = lround(4096 * sin(2 * M_PI * i / UINT16_MAX));
+		int s = lround(4096 * sin(2 * M_PI * i / 65536.0));
 		int s5d = isin(i);
 		int err = s - s5d;
 		if (err > max) max = err;
 		if (err < min) min = err;
 	}
 	printf("min: %i max: %i\n", min, max);
-	assert(min <= 2 && max <= 2);
+	assert(min >= -2 && max <= 2);
 
+	max = 0; min = 0;
 	for (int i = 0; i <= UINT16_MAX; i++)
 	{
-		int c = lround(4096 * cos(2 * M_PI * i / UINT16_MAX));
+		int c = lround(4096 * cos(2 * M_PI * i / 65536.0));
 		int c5d = icos(i);
 		int err = c - c5d;
 		if (err > max) max = err;
 		if (err < min) min = err;
 	}
 	printf("min: %i max: %i\n", min, max);
-	assert(min <= 2 && max <= 2);
+	assert(min >= -2 && max <= 2);
 
 	const int distances[] = {0, 1, 10, 100, 1000, 10000, 65536, 100000, 1000000};
 	for (int dist : distances)
@@ -36,21 +37,21 @@ int main()
 		int32_t rmax = 0, rmin = 0;
 		for (int i = 0; i <= UINT16_MAX; i++)
 		{
-			double exact = dist * sin(2 * M_PI * i / 65536.0) / 16.0;
+			double exact = dist * sin(2 * M_PI * i / 65536.0);
 			int s = lround(exact);
 			int s5d = isinr(i, dist);
 			int err = s - s5d;
 			if (err > rmax) rmax = err;
 			if (err < rmin) rmin = err;
 		}
-		int limit = dist > 0 ? (dist * 2 / 65536) + 2 : 0;
+		int limit = dist > 0 ? (dist * 2 / 4096) + 2 : 0;
 		printf("isinr dist %i min: %i max: %i (limit: %i)\n", dist, rmin, rmax, limit);
 		assert(rmin >= -limit && rmax <= limit);
 
 		rmax = 0; rmin = 0;
 		for (int i = 0; i <= UINT16_MAX; i++)
 		{
-			double exact = dist * cos(2 * M_PI * i / 65536.0) / 16.0;
+			double exact = dist * cos(2 * M_PI * i / 65536.0);
 			int c = lround(exact);
 			int c5d = icosr(i, dist);
 			int err = c - c5d;

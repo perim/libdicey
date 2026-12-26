@@ -2,7 +2,6 @@
 
 // Fast and deterministic direction math
 
-#include <cmath>
 #include <stdint.h>
 
 // -- Types --
@@ -12,7 +11,7 @@ using direction = uint16_t;
 // -- Functions --
 
 /// Sine with degrees represented as the full range of unsigned 16 bit. See https://www.nullhardware.com/blog/fixed-point-sine-and-cosine-for-embedded-systems/
-static inline int32_t isin(direction val)
+inline int32_t isin(direction val)
 {
 	const int16_t i = val;
 	const uint32_t ii = (((i == (i | 0x4000)) ? (1 << 15) - i : i) & 0x7FFF) >> 1;
@@ -21,10 +20,10 @@ static inline int32_t isin(direction val)
 }
 
 /// Cosine with degrees represented as the full range of unsigned 16 bit.
-static inline int32_t icos(direction val) { return isin(val + 16384U); }
+inline int32_t icos(direction val) { return isin(val + 16384U); }
 
 /// Snap direction to nearest axis-aligned direction
-static inline direction snap(direction dir) { return (dir + 0x2000) & 0xC000; }
+inline direction snap(direction dir) { return (dir + 0x2000) & 0xC000; }
 
-static inline int isinr(direction dir, int dist) { return ((int64_t)dist * isin(dir)) / 65536; }
-static inline int icosr(direction dir, int dist) { return ((int64_t)dist * icos(dir)) / 65536; }
+inline int isinr(direction dir, int dist) { return ((int64_t)dist * isin(dir)) / 4096; }
+inline int icosr(direction dir, int dist) { return ((int64_t)dist * icos(dir)) / 4096; }
