@@ -16,7 +16,9 @@
 // precision beyond this point will be lost.
 
 #include "dmath.h"
+#include <array>
 #include <assert.h>
+#include <bit>
 
 /// Ten bits precision
 const int perten_bits = 10;
@@ -80,27 +82,78 @@ static inline __attribute__((const)) perten perten_apply(perten orig, perten mod
 static inline __attribute__((const)) perten perten_apply_reverse(perten orig, perten mod) { if (mod.value == 0) return perten_max; return perten{(uint32_t)((uint64_t)orig.value << perten_bits) / mod.value}; }
 
 // -- Lazy conditional perten multiplicative matrix
-// This implements a simple cache for a matrix of values, where each column has a conditional and the only output is the cached sum
-// of the column values for a given row. The type has to be unsigned. The maximum value of T is reserved for cache maintenance.
+// This implements a simple cache for a matrix of values, where each column has a conditional and the only output is the cached product
+// of the enabled column values for a given row.
 template<size_t C, size_t R>
 struct lazy_conditional_matrix
 {
-	lazy_conditional_matrix() { enabled.fill(false); cache.fill(perten_max); for (auto& i : matrix) for (auto& j : i) j = perten_full; }
+	static constexpr size_t col_words = (C + 63) / 64;
+	static constexpr size_t row_words = (R + 63) / 64;
 
-	/// return multiplicative sum of all enabled columns
-	inline perten row(int r) { if (cache[r] == perten_max) calc(r); return cache[r]; }
+	lazy_conditional_matrix()
+	{
+		enabled_bits.fill(0);
+		dirty.fill(0);
+		cache.fill(perten_full);
+		for (auto& col : col_nonfull) col.fill(0);
+		for (auto& col : matrix) col.fill(perten_full);
+	}
 
-	/// modify one value and dirty its cache line
-	inline void modify(int c, int r, perten value) { matrix[c][r] = value; cache[r] = perten_max; }
+	/// return multiplicative product of all enabled columns
+	inline perten row(int r)
+	{
+		if ((dirty[r >> 6] >> (r & 63)) & 1) calc(r);
+		return cache[r];
+	}
 
-	/// modify one condition and dirty relevant cache lines
-	void toggle(int c, bool v) { if (enabled[c] != v) { enabled[c] = v; for (unsigned r = 0; r < R; r++) if (matrix[c][r] != perten_full) cache[r] = perten_max; } }
+	/// modify one value and dirty its row if the column is enabled
+	inline void modify(int c, int r, perten value)
+	{
+		matrix[c][r] = value;
+		const size_t rw = static_cast<size_t>(r) >> 6;
+		const uint64_t rbit = 1ULL << (r & 63);
+		col_nonfull[c][rw] = (col_nonfull[c][rw] & ~rbit) | (static_cast<uint64_t>(value != perten_full) << (r & 63));
+		if (is_enabled(c))
+			dirty[rw] |= rbit;
+	}
 
-	inline bool is_enabled(int c) const { return enabled[c]; }
+	/// modify one condition and dirty relevant rows
+	inline void toggle(int c, bool v)
+	{
+		const size_t cw = static_cast<size_t>(c) >> 6;
+		const uint64_t cbit = 1ULL << (c & 63);
+		const bool cur = (enabled_bits[cw] & cbit) != 0;
+		if (cur != v)
+		{
+			enabled_bits[cw] ^= cbit;
+			for (size_t w = 0; w < row_words; ++w)
+				dirty[w] |= col_nonfull[c][w];
+		}
+	}
+
+	inline bool is_enabled(int c) const { return (enabled_bits[c >> 6] >> (c & 63)) & 1; }
 
 private:
-	void calc(int r) { cache[r] = perten_full; for (unsigned c = 0; c < C; c++) { if (enabled[c]) cache[r] = perten_multiply(cache[r], matrix[c][r]); } }
+	void calc(int r)
+	{
+		perten acc = perten_full;
+		for (size_t w = 0; w < col_words; ++w)
+		{
+			uint64_t mask = enabled_bits[w];
+			while (mask)
+			{
+				const unsigned bit = static_cast<unsigned>(std::countr_zero(mask));
+				acc = perten_multiply(acc, matrix[(w << 6) + bit][r]);
+				mask &= mask - 1;
+			}
+		}
+		cache[r] = acc;
+		dirty[r >> 6] &= ~(1ULL << (r & 63));
+	}
+
 	std::array<std::array<perten, R>, C> matrix;
-	std::array<uint_fast8_t, C> enabled;
+	std::array<std::array<uint64_t, row_words>, C> col_nonfull;
+	std::array<uint64_t, col_words> enabled_bits;
+	std::array<uint64_t, row_words> dirty;
 	std::array<perten, R> cache;
 };
