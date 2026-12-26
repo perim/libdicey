@@ -1,16 +1,20 @@
 #include "dice.h"
-#include <assert.h>
-#include <stdio.h>
+#include "perf_common.h"
 
 // test performance of the derive() call
 int main(int argc, char **argv)
 {
-	seed s = seed_random();
+	seed s(1);
 	uint64_t sum = 0;
-	for (int i = 1; i < 50000; i++)
+	constexpr uint64_t ops = 200000;
+	run_perf_median("seed::derive", ops, [&]()
 	{
-		const seed s2 = s.derive(i, i);
-		sum += s2.state;
-	}
-	return (int)sum * 0;
+		for (uint64_t i = 0; i < ops; ++i)
+		{
+			const seed s2 = s.derive((int)i, (int)i);
+			sum += s2.state;
+		}
+	});
+	do_not_optimize(sum);
+	return 0;
 }

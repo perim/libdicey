@@ -1,12 +1,18 @@
 #include "dice.h"
+#include "perf_common.h"
 
 int main(int argc, char **argv)
 {
-	seed s = seed_random();
+	seed s(1);
 	uint64_t sum = 0;
-	for (int i = 1; i < 50000; i++)
+	constexpr uint64_t ops = 200000;
+	run_perf_median("seed::pow2_weighted_roll", ops, [&]()
 	{
-		sum += s.pow2_weighted_roll(21);
-	}
-	return (int)sum * 0;
+		for (uint64_t i = 0; i < ops; ++i)
+		{
+			sum += s.pow2_weighted_roll(21);
+		}
+	});
+	do_not_optimize(sum);
+	return 0;
 }
