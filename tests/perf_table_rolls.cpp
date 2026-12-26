@@ -49,9 +49,16 @@ int main(int argc, char **argv)
 	std::vector<int> weights(200);
 	for (int i = 0; i < 200; i++) weights[i] = 100 + i*50;
 	const_roll_table crt(weights);
+	std::vector<bool> mask(200, true);
+	for (int i = 0; i < 200; i += 4) mask[i] = false;
+	filtered_const_roll_table fcrt(weights, mask);
 	roll_table drt(s, weights);
 	sum = 0;
 	run_perf("CRT 400k rolls", 400000, [&]() { sum += crt.roll(s); });
+	do_not_optimize(sum);
+
+	sum = 0;
+	run_perf("FCRT 400k rolls", 400000, [&]() { sum += fcrt.roll(s); });
 	do_not_optimize(sum);
 
 	sum = 0;

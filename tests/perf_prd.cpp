@@ -15,6 +15,23 @@ int main(int argc, char **argv)
 			if (p.roll()) sum++;
 		}
 	});
+
+	run_perf_median("prd::roll (lucky)", ops, [&]()
+	{
+		for (uint64_t i = 0; i < ops; ++i)
+		{
+			if (p.roll(luck_type::lucky)) sum++;
+		}
+	});
+
+	integer_prd iprd(s, 0, 99, 1024);
+	run_perf_median("integer_prd::roll", ops, [&]()
+	{
+		for (uint64_t i = 0; i < ops; ++i)
+		{
+			sum += iprd.roll();
+		}
+	});
 	do_not_optimize(sum);
 	return 0;
 }

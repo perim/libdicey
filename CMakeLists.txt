@@ -67,7 +67,7 @@ ADD_EXECUTABLE(perf_box tests/perf_box.cpp dice.cpp dice.h)
 TARGET_INCLUDE_DIRECTORIES(perf_box PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 TARGET_LINK_LIBRARIES(perf_box ${DICE_LIBS})
 
-ADD_EXECUTABLE(perf_prd tests/perf_prd.cpp dice.cpp dice.h dmath.h)
+ADD_EXECUTABLE(perf_prd tests/perf_prd.cpp dice.cpp dice.h dmath.h dmath.cpp)
 TARGET_INCLUDE_DIRECTORIES(perf_prd PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 TARGET_LINK_LIBRARIES(perf_prd ${DICE_LIBS})
 
