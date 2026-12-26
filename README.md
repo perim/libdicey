@@ -211,6 +211,19 @@ if (find_key.roll()) success();
 Rolling on a `prd` is fast as rolling on the seed class but each `prd` instance
 takes up 16 bytes.
 
+Fixed point math
+----------------
+
+The library also includes three deterministic, header-only fixed-point math utilities:
+
+* `fixp.h`: 64-bit signed saturating fixed-point math (Q39.24) for general geometry and
+  fractional calculations, with bit-identical results across platforms.
+* `perten.h`: Compact 32-bit unsigned fixed-point math (10 fractional bits, base 1024)
+  tailored for percentage modifiers, stat scaling, and cached conditional modifier
+  matrices.
+* `direction.h`: Fast 16-bit binary-angle (`uint16_t`) integer trigonometry with 12-bit
+  (`[-4096, 4096]`) sine/cosine output.
+
 Implementations
 ---------------
 
